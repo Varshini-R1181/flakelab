@@ -1,0 +1,8 @@
+{
+  // List of critical test names/IDs; NEVER quarantined
+  "criticalTests": [
+    "user-login-success",
+    "admin-data-encryption",
+    "payments-must-not-fail"
+  ]
+}
