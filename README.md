@@ -20,8 +20,8 @@ Runs use seeds 1 through 50 by default. Set an explicit inclusive range with `--
 
 To run the demo test directly:
 
-```powershell
-npm.cmd run test:demo -- --sequence.seed 12
+```sh
+npm run test:demo -- --sequence.seed 12
 ```
 
 The demo is excluded from the normal CI test command because it is intentionally order-dependent. Main tests are run with coverage by CI. SonarQube scanning is configured in `.github/workflows/test-and-sonar.yml` and requires the repository's configured SonarCloud project and token.
