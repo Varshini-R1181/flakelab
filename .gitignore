@@ -1,6 +1,8 @@
 # .env files
-.env
+.env*
+!.env.example
 
 # Node modules and logs
 node_modules/
 runs/
+coverage/

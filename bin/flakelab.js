@@ -1,29 +1,39 @@
 #!/usr/bin/env node
-// bin/flakelab.js
+import { resolve } from 'node:path'
+import { runBatch } from '../src/omega-workflow.js'
 
-const [,, cmd, ...args] = process.argv
-switch (cmd) {
-  case 'init':
-    console.log('Initialize FlakeLab project.')
-    break
-  case 'run':
-    console.log('Run flaky-test analysis (demo mode).')
-    // Recognize --repo, --7hr, --batch-size
-    break
-  case 'resume':
-    console.log('Resume previous interrupted FlakeLab run.')
-    break
-  case 'report':
-    console.log('Generate full run report.')
-    break
-  case 'help':
-  default:
-    console.log(`FlakeLab CLI commands:
-  init                     Initialize new project
-  run --repo <path> [--7hr] [--batch-size N]   Start main workflow
-  resume                   Resume interrupted run
-  report                   Summarize findings
-  help                     This message
-`)
-    break
+function option(args, name, fallback) {
+  const index = args.indexOf(name)
+  return index === -1 ? fallback : args[index + 1]
 }
+
+function usage() {
+  console.log('FlakeLab Omega workflow\n  node bin/flakelab.js run --repo . [--seeds 1-50] [--7hr]\n  node bin/flakelab.js resume --repo . [--seeds 1-50] [--7hr]')
+}
+
+function seedsFrom(value) {
+  const match = /^(\d+)-(\d+)$/.exec(value)
+  if (!match) throw new Error(`Invalid seed range: ${value}; expected START-END`)
+  const start = Number(match[1])
+  const end = Number(match[2])
+  if (start < 0 || end < start || end - start > 10000) throw new Error('Seed range must be non-negative and no larger than 10001 seeds')
+  return Array.from({ length: end - start + 1 }, (_, index) => start + index)
+}
+
+async function main() {
+  const [command, ...args] = process.argv.slice(2)
+  if (command === 'help' || !command) return usage()
+  if (command !== 'run' && command !== 'resume') throw new Error(`Unknown command: ${command}`)
+  const repo = resolve(option(args, '--repo', '.'))
+  const seeds = seedsFrom(option(args, '--seeds', args.includes('--7hr') ? '1-15' : '1-50'))
+  const sevenHours = args.includes('--7hr')
+  const delayMs = sevenHours ? 30 * 60 * 1000 : Number(option(args, '--delay-ms', '0'))
+  const runsDir = resolve(repo, 'runs')
+  const result = await runBatch({ repo, seeds, runsDir, resume: command === 'resume', checkpointDelayMs: delayMs })
+  console.log(`${command}: ${result.results.length} seeds completed; report: ${resolve(repo, 'runs/MORNING_REPORT.md')}`)
+}
+
+main().catch((error) => {
+  console.error(`FlakeLab: ${error.message}`)
+  process.exitCode = 1
+})

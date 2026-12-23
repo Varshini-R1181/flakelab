@@ -1,0 +1,27 @@
+{
+  "name": "flakelab",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "FlakeLab: Omega Agent Team for Flaky Vitest Investigation",
+  "main": "bin/flakelab.js",
+  "bin": {
+    "flakelab": "bin/flakelab.js"
+  },
+  "scripts": {
+    "test": "vitest run tests",
+    "test:coverage": "vitest run --coverage --coverage.reporter=text --coverage.reporter=lcov",
+    "test:demo": "vitest run --config demo/vitest.config.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@future-agi/omega-core": "^1.9.0",
+    "@future-agi/omega-memory": "^1.9.0",
+    "@future-agi/omega-sdk": "^1.9.0"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
+    "vitest": "^5.1.2"
+  }
+}

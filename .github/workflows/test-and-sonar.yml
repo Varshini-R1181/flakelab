@@ -14,12 +14,12 @@ jobs:
     - name: Set up Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '18.x'
+        node-version: '22.x'
     - name: Install dependencies
       run: npm ci
     - name: Run tests (Vitest with coverage)
       run: npm run test -- --coverage --coverage.reporter=lcov
     - name: SonarQube Scan
-      uses: SonarSource/sonarcloud-github-action@v2
+      uses: SonarSource/sonarqube-scan-action@v6
       env:
         SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
