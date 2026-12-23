@@ -55,12 +55,6 @@ async function hunterFor(harness, repo, seed) {
   return hunter
 }
 
-function unwrapToolOutput(step) {
-  const output = step.output
-  if (output && typeof output === 'object' && 'content' in output) return output.content
-  return output
-}
-
 export function reportText(results, repo) {
   return reporterText(results, resolve(repo))
 }
@@ -120,16 +114,8 @@ export async function runBatch({ repo, seeds, runsDir, resume = false, checkpoin
     }
     if (output.status !== 'succeeded') throw new Error(`Omega workflow ended ${output.status}`)
 
-    for (const seed of allSeeds) {
-      if (state.results.some((row) => row.seed === seed)) continue
-      const step = output.steps.find((candidate) => candidate.nodeId === `hunt_seed_${seed}`)
-      const record = unwrapToolOutput(step ?? {})
-      if (!record || record.seed !== seed || !['passed', 'failed'].includes(record.status)) {
-        throw new Error(`Missing Hunter receipt for seed ${seed}`)
-      }
-      state.results.push(record)
-      atomicJson(stateFile(dir), state)
-    }
+    const missing = allSeeds.filter((seed) => !state.results.some((row) => row.seed === seed))
+    if (missing.length) throw new Error(`Missing Hunter receipts for seeds ${missing.join(', ')}`)
 
     const reporter = harness.defineAgentProcess({
       name: 'Reporter',
