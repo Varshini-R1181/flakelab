@@ -1,3 +1,4 @@
+import * as fsx from 'node:fs'
 import { appendFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineHarness } from '@future-agi/omega-sdk'
@@ -32,7 +33,7 @@ function reporterText(results, repo) {
     `- Failing seeds: ${failing.length ? failing.map((row) => row.seed).join(', ') : 'none'}`, '',
     '## Replay commands',
     ...(failing.length
-      ? failing.map(({ seed }) => `- \`npm.cmd --prefix ${repo} exec vitest -- run --root ${repo} --config ${config} --sequence.seed ${seed}\``)
+      ? failing.map(({ seed }) => `- \`npm --prefix ${repo} exec vitest -- run --root ${repo} --config ${config} --sequence.seed ${seed}\``)
       : ['- No failing seeds to replay.']), ''
   ].join('\n')
 }
@@ -47,6 +48,7 @@ async function hunterFor(harness, repo, seed) {
         args: [resolve(repo, 'node_modules/vitest/vitest.mjs'), 'run', '--root', repo,
           '--config', resolve(repo, 'demo/vitest.config.js'), '--sequence.seed', String(seed), '--reporter=dot']
       })
+      appendFileSync(resolve(repo, 'runs/run.log'), `${JSON.stringify({ timestamp: new Date().toISOString(), event: 'seed-complete', seed, status: receipt.status })}\n`)
       return { seed, status: receipt.status }
     }
   })
@@ -70,7 +72,9 @@ export async function runBatch({ repo, seeds, runsDir, resume = false, checkpoin
   let state = { repo: root, results: [] }
   try { state = JSON.parse(readFileSync(stateFile(dir), 'utf8')) } catch { /* first run */ }
   if (!resume) state = { repo: root, results: [] }
-  const allSeeds = seeds.filter((seed) => !state.results.some((row) => row.seed === seed))
+  if (!resume) { atomicJson(stateFile(dir), state); fsx.rmSync(checkpointFile(dir), { force: true }) }
+  let allSeeds = seeds.filter((seed) => !state.results.some((row) => row.seed === seed))
+  if (resume) { try { allSeeds = JSON.parse(readFileSync(checkpointFile(dir), "utf8")).seeds ?? allSeeds } catch { /* no checkpoint yet */ } }
   if (allSeeds.length === 0) return { results: state.results, resumed: resume }
 
   const sandboxBase = resolve(dir, '.omega-sandbox')
@@ -85,8 +89,12 @@ export async function runBatch({ repo, seeds, runsDir, resume = false, checkpoin
         description: `Run Hunter against the order-flake test with sequence seed ${seed}.`,
         inputSchema: { type: 'object', properties: { seed: { type: 'number' } }, required: ['seed'], additionalProperties: false },
         execute: async () => {
+          const done = state.results.find((row) => row.seed === seed)
+          if (done) return done
           const result = await hunter.start()
           if (result.record.status !== 'stopped' || !result.value) throw new Error(`Hunter failed for seed ${seed}`)
+          state.results.push(result.value)
+          atomicJson(stateFile(dir), state)
           return result.value
         }
       })
@@ -122,7 +130,6 @@ export async function runBatch({ repo, seeds, runsDir, resume = false, checkpoin
       }
       state.results.push(record)
       atomicJson(stateFile(dir), state)
-      logEvent(dir, { event: 'seed-complete', ...record })
     }
 
     const reporter = harness.defineAgentProcess({
