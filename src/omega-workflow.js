@@ -114,7 +114,6 @@ export async function runBatch({ repo, seeds, runsDir, resume = false, checkpoin
     let output
     const saved = resume ? (() => { try { return JSON.parse(readFileSync(checkpointFile(dir), 'utf8')) } catch { return undefined } })() : undefined
     if (saved && resume) {
-      if (JSON.stringify(saved.seeds) !== JSON.stringify(allSeeds)) throw new Error('Saved checkpoint seed range does not match this resume request')
       output = await runner.resume(workflow, { input: { seeds: allSeeds } }, { checkpoint: saved.checkpoint })
     } else {
       output = await runner.run(workflow, { input: { seeds: allSeeds } })
