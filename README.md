@@ -31,3 +31,14 @@ The demo is excluded from the normal CI test command because it is intentionally
 Hunter and Reporter are Omega SDK `defineAgentProcess` processes. `AgentWorkflowRunner` owns the seed workflow and writes checkpoints; Hunter's Vitest command is verified through the SDK harness. The report is based on process receipts, not model-generated claims. No LLM/provider call is configured.
 
 This is a seed-based smoke harness, not a general flaky-test detector: results depend on Vitest's actual test-order behavior and on the demo's tests. A zero observed failure rate does not prove the test is non-flaky. Resume avoids repeating completed workflow steps; an in-flight seed may be retried after a crash. On Windows, the installed SDK 1.9.0 local sandbox currently fails to start agent-process workspaces because it attempts to fsync a directory (unsupported by this host/filesystem); `run` therefore cannot complete there until Omega provides a compatible provider or the harness is run on a supported filesystem. This environment failure is not papered over with plain JavaScript.
+
+## Status and limits
+- Built: Hunter and Reporter on Omega, checkpoints, resume, replay commands, Repro Capsule, Discord and heartbeat alerts.
+- Not built: auto-fix, Verifier, dashboard.
+- The flaky test in demo/ is planted on purpose.
+- The long run used a shell loop (a batch every 30 minutes) on an earlier version that logged each seed twice.
+- Written or edited by hand, without Tirion: resume fix, alert watcher, Repro Capsule, added tests, CI and SonarQube settings, cleanup and the batch loop.
+
+## Extra commands
+- Alerts: `node --env-file=.env bin/watch.js runs`
+- Repro Capsule: `node bin/capsule.js runs`
