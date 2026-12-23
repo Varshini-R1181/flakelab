@@ -9,7 +9,7 @@
   },
   "scripts": {
     "test": "vitest run tests",
-    "test:coverage": "vitest run --coverage",
+    "test:coverage": "vitest run --coverage --coverage.reporter=text --coverage.reporter=lcov",
     "test:demo": "vitest run --config demo/vitest.config.js"
   },
   "keywords": [],
